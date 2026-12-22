@@ -1,11 +1,670 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ClariCam - Liquid Glass Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { --gold: #FFC928; --bg: #0A0A0C; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow: hidden;
+    }
+    .glass {
+      background: rgba(20, 20, 26, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .glass-card {
+      background: linear-gradient(160deg, rgba(42, 33, 16, 0.92), rgba(16, 16, 20, 0.96));
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .mode-track {
+      position: relative;
+      background: rgba(14, 14, 18, 0.76);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    #liquid-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(255, 218, 92, 0.96), rgba(255, 190, 20, 0.9));
+      box-shadow:
+        0 0 18px rgba(255, 201, 40, 0.45),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.75),
+        inset 0 -2px 4px rgba(140, 88, 0, 0.35);
+      transition: transform 0.36s cubic-bezier(0.22, 1.28, 0.36, 1), width 0.32s cubic-bezier(0.22, 1.28, 0.36, 1);
+      pointer-events: none;
+      z-index: 1;
+    }
+    #liquid-pill::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 9999px;
+      padding: 1px;
+      background: linear-gradient(110deg, rgba(255,255,255,0.85), rgba(255,110,110,0.45), rgba(110,220,255,0.45), rgba(255,215,80,0.85));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.75;
+    }
+    .mode-btn {
+      position: relative;
+      z-index: 2;
+      background: transparent !important;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 201, 40, 0.65); }
+      50% { box-shadow: 0 0 0 12px rgba(255, 201, 40, 0); }
+    }
+    .live-pulse { animation: pulseGold 1.6s infinite; }
+    @keyframes pulseRec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+      50% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+    }
+    .rec-pulse { animation: pulseRec 1.1s infinite; }
+  </style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body class="bg-[#0A0A0C] text-white select-none">
+
+  <!-- SPLASH / INTRO SCREEN -->
+  <div id="splash-screen" class="fixed inset-0 z-50 bg-[#0A0A0C]/95 backdrop-blur-2xl flex items-center justify-center p-4 transition-opacity duration-300">
+    <div class="pointer-events-none absolute w-72 h-72 rounded-full bg-[#FFC928]/15 blur-3xl -top-10 -left-10 z-0"></div>
+    <div class="pointer-events-none absolute w-64 h-64 rounded-full bg-amber-500/10 blur-3xl bottom-0 right-0 z-0"></div>
+
+    <div class="glass-card relative z-10 w-full max-w-md rounded-[32px] p-6 flex flex-col items-center text-center border border-[#FFC928]/35 overflow-hidden">
+      <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#2a2210] to-[#111115] border border-[#FFC928]/50 flex items-center justify-center shadow-[0_0_30px_rgba(255,201,40,0.22)] mb-4">
+        <svg class="w-11 h-11 text-[#FFC928]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>
+          <path d="M12 3l3.2 5.5M20.5 10l-5.5 3.2M17 20l-5-3.2M7 20l2-5.5M3.5 10l5.5 1.5"/>
+        </svg>
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-white">ClariCam</h1>
+      <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFC928]/15 border border-[#FFC928]/40 text-[#FFC928] text-xs font-semibold">
+        <span class="w-2 h-2 rounded-full bg-[#FFC928]"></span>
+        Versi 1.6 · Liquid Glass Engine
+      </div>
+      <p class="mt-4 text-sm leading-relaxed text-neutral-200">
+        Kamera dengan Foto, Foto Live, Potret, Potret Malam, <span class="text-[#FFC928] font-semibold">Video</span>, dan <span class="text-[#FFC928] font-semibold">Video Sinematik</span>.
+      </p>
+      <div class="mt-3 w-full rounded-2xl bg-white/5 border border-white/10 p-3 text-xs text-neutral-300 leading-relaxed">
+        Dibuat oleh <span class="text-[#FFC928] font-bold">Arkhan</span>, seorang coding yang bisa buat apapun.
+      </div>
+      <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px]">
+        <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-semibold">Sepenuhnya Gratis &amp; Legal</span>
+        <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 font-medium">0.6x hanya untuk HP yang mendukung</span>
+      </div>
+      <button id="btn-start-camera" type="button" onclick="window.enterClariCam && window.enterClariCam()"
+        class="relative z-10 cursor-pointer pointer-events-auto mt-6 w-full py-3.5 rounded-full bg-[#FFC928]/15 hover:bg-[#FFC928]/25 border-2 border-[#FFC928] text-[#FFC928] font-bold text-sm tracking-wide shadow-[0_0_24px_rgba(255,201,40,0.28)] active:scale-95 transition flex items-center justify-center gap-2">
+        <span>Masuk Kamera</span>
+        <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CAMERA APP -->
+  <div id="camera-app" class="relative w-full h-full bg-[#0A0A0C] overflow-hidden flex flex-col justify-between">
+    <div id="viewfinder-wrap" class="absolute inset-0 bg-black flex items-center justify-center overflow-hidden">
+      <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover transition-transform duration-150"></video>
+      <div id="ratio-mask-top" class="pointer-events-none fixed top-0 left-0 right-0 bg-black transition-all duration-300 z-10" style="height:0;"></div>
+      <div id="ratio-mask-bottom" class="pointer-events-none fixed bottom-0 left-0 right-0 bg-black transition-all duration-300 z-10" style="height:0;"></div>
+      <div id="portrait-vignette" class="pointer-events-none absolute inset-0 z-10 hidden"
+        style="background: radial-gradient(circle at center, rgba(0,0,0,0) 52%, rgba(0,0,0,0.52) 100%);"></div>
+      <div class="pointer-events-none absolute inset-0 z-10 grid grid-cols-3 grid-rows-3 opacity-20">
+        <div class="border-r border-b border-white/40"></div><div class="border-r border-b border-white/40"></div><div class="border-b border-white/40"></div>
+        <div class="border-r border-b border-white/40"></div><div class="border-r border-b border-white/40"></div><div class="border-b border-white/40"></div>
+        <div class="border-r border-white/40"></div><div class="border-r border-white/40"></div><div></div>
+      </div>
+      <div id="camera-error" class="hidden absolute inset-0 z-20 bg-[#0A0A0C] flex flex-col items-center justify-center p-6 text-center">
+        <p id="camera-error-msg" class="text-sm text-neutral-200 max-w-xs mb-4">Izin kamera diperlukan untuk menampilkan kamera asli. Pastikan izin kamera APK aktif dan buka lewat HTTPS/localhost bila di browser.</p>
+        <button id="btn-retry-camera" type="button" class="px-5 py-2.5 rounded-full bg-[#FFC928] text-black font-bold text-xs tracking-wide active:scale-95 transition">Coba Lagi</button>
+      </div>
+      <div id="countdown-overlay" class="pointer-events-none hidden absolute inset-0 z-30 flex items-center justify-center">
+        <div class="w-24 h-24 rounded-full border-4 border-[#FFC928] bg-black/50 flex flex-col items-center justify-center">
+          <span id="countdown-num" class="text-3xl font-extrabold text-[#FFC928]">2</span>
+          <span class="text-[10px] text-white/80 tracking-widest uppercase">Malam</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP HUD -->
+    <div class="relative z-20 pt-3 px-3 flex flex-col gap-2">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div class="glass shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wide flex items-center gap-1.5">
+          <span class="text-white font-bold">2K</span><span class="text-neutral-400">RES</span>
+          <span class="text-neutral-500">·</span>
+          <span class="text-[#FFC928] font-bold">30</span><span class="text-neutral-400">FPS</span>
+        </div>
+        <button id="btn-lut" type="button" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition bg-[#FFC928] text-black border-[#FFC928]">LUT</button>
+        <button id="btn-add-lut" type="button" aria-label="Tambah File" class="glass shrink-0 w-7 h-7 rounded-full text-sm font-extrabold text-[#FFC928] flex items-center justify-center active:scale-90 transition">+</button>
+        <input id="lut-file-input" type="file" class="hidden" />
+        <button id="btn-log" type="button" class="glass shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">LOG</button>
+        <button id="btn-hdr" type="button" class="glass shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">HDR+</button>
+        <button id="btn-ratio" type="button" class="glass shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">4:3</button>
+        <button id="btn-mirror" type="button" class="glass shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">MIRROR</button>
+        <button id="btn-about" type="button" class="glass shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold text-[#FFC928] transition">TENTANG</button>
+      </div>
+      <div class="flex items-center justify-between px-1">
+        <div id="mode-badge" class="glass px-3 py-1 rounded-full text-[11px] font-bold text-[#FFC928] flex items-center gap-1.5">
+          <span id="mode-dot" class="w-1.5 h-1.5 rounded-full bg-[#FFC928]"></span>
+          <span id="mode-badge-text">FOTO</span>
+        </div>
+        <div id="rec-timer" class="hidden px-3 py-1 rounded-full bg-red-600/90 text-white text-[11px] font-extrabold tracking-wider">00:00</div>
+        <div id="status-pill" class="glass px-3 py-1 rounded-full text-[11px] font-semibold text-neutral-200">FOTO · LUT</div>
+      </div>
+    </div>
+
+    <div id="toast" class="pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-black/85 border border-[#FFC928]/40 text-xs font-semibold text-[#FFC928] opacity-0 transition-opacity duration-200 whitespace-nowrap"></div>
+
+    <!-- BOTTOM CONTROLS -->
+    <div class="relative z-20 pb-6 pt-3 px-4 flex flex-col items-center gap-3 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
+      <div class="glass rounded-full p-1 flex items-center gap-1">
+        <button data-zoom="0.6" type="button" class="zoom-btn px-3 py-1 rounded-full text-xs font-bold text-white/80 transition">0.6x</button>
+        <button data-zoom="1" type="button" class="zoom-btn px-3 py-1 rounded-full text-xs font-bold bg-[#FFC928] text-black transition">1x</button>
+        <button data-zoom="2" type="button" class="zoom-btn px-3 py-1 rounded-full text-xs font-bold text-white/80 transition">2x</button>
+      </div>
+
+      <div id="mode-track" class="mode-track rounded-full p-1 flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar">
+        <div id="liquid-pill"></div>
+        <button data-mode="foto" type="button" class="mode-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold text-black transition">Foto</button>
+        <button data-mode="live" type="button" class="mode-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold text-white/80 transition">Foto Live</button>
+        <button data-mode="potret" type="button" class="mode-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold text-white/80 transition">Potret</button>
+        <button data-mode="malam" type="button" class="mode-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold text-white/80 transition">Potret Malam</button>
+        <button data-mode="video" type="button" class="mode-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold text-white/80 transition">Video</button>
+        <button data-mode="sinematik" type="button" class="mode-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold text-white/80 transition">Video Sinematik</button>
+      </div>
+
+      <div class="w-full max-w-xs flex items-center justify-between mt-1">
+        <button id="btn-gallery" type="button" class="relative w-12 h-12 rounded-2xl glass flex items-center justify-center overflow-hidden active:scale-95 transition">
+          <img id="gallery-thumb" alt="Galeri" class="hidden w-full h-full object-cover" />
+          <svg id="gallery-icon" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+          </svg>
+        </button>
+        <button id="btn-shutter" type="button" aria-label="Ambil Foto atau Rekam Video" class="w-[74px] h-[74px] rounded-full border-[3px] border-[#FFC928] p-1.5 flex items-center justify-center active:scale-90 transition">
+          <span id="shutter-inner" class="w-full h-full rounded-full bg-white block transition-all"></span>
+        </button>
+        <button id="btn-switch" type="button" aria-label="Ganti Kamera" class="w-12 h-12 rounded-full glass flex items-center justify-center active:scale-95 transition">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GALLERY MODAL -->
+  <div id="gallery-modal" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col">
+    <div class="flex items-center justify-between p-4 border-b border-white/10">
+      <button id="btn-close-gallery" type="button" class="px-3 py-1.5 rounded-full glass text-xs font-bold">Tutup</button>
+      <h2 class="text-sm font-bold tracking-widest uppercase">Galeri</h2>
+      <span id="gallery-count" class="text-xs text-[#FFC928] font-bold">0 Item</span>
+    </div>
+    <div id="gallery-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 gap-3 content-start">
+      <p id="gallery-empty" class="col-span-2 text-center text-sm text-neutral-400 mt-16">Belum ada hasil. Jepret atau rekam dulu!</p>
+    </div>
+  </div>
+
+  <!-- ABOUT MODAL -->
+  <div id="about-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-[28px] p-6 border border-[#FFC928]/40 text-center">
+      <div class="flex items-center justify-between mb-4">
+        <button id="btn-close-about" type="button" class="w-9 h-9 rounded-full glass flex items-center justify-center text-white font-bold">&lt;</button>
+        <span class="text-xs font-bold tracking-[0.2em] uppercase text-white">TENTANG</span>
+        <span class="px-2.5 py-1 rounded-full bg-[#FFC928]/15 border border-[#FFC928]/40 text-[#FFC928] text-xs font-bold">v1.6</span>
+      </div>
+      <h2 class="text-2xl font-extrabold text-white">ClariCam</h2>
+      <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFC928]/15 text-[#FFC928] text-xs font-semibold">
+        <span class="w-2 h-2 rounded-full bg-[#FFC928]"></span>Versi 1.6
+      </div>
+      <p class="mt-2 text-xs text-neutral-300">Computational Camera · Liquid Glass Engine</p>
+      <div class="mt-4 flex flex-wrap justify-center gap-2 text-[11px]">
+        <span class="px-3 py-1 rounded-full bg-white/10 text-white font-medium">Foto Live</span>
+        <span class="px-3 py-1 rounded-full bg-white/10 text-white font-medium">Potret Malam</span>
+        <span class="px-3 py-1 rounded-full bg-white/10 text-white font-medium">Video Sinematik</span>
+        <span class="px-3 py-1 rounded-full bg-white/10 text-white font-medium">LUT &amp; LOG</span>
+      </div>
+      <div class="mt-5 rounded-2xl bg-white/5 border border-[#FFC928]/25 p-3 text-left">
+        <p class="text-[10px] font-bold tracking-widest text-[#FFC928] uppercase">Lead Developer</p>
+        <p class="text-sm font-bold text-white mt-0.5">Created by Arkhan</p>
+        <p class="text-xs text-neutral-300 mt-1">Seorang coding yang bisa buat apapun. Sepenuhnya Gratis &amp; Legal.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      facingMode: 'environment',
+      mirror: false,
+      lut: true, customLutName: '', log: false, hdr: false,
+      ratio: '4:3', zoom: 1, mode: 'foto',
+      supportsUltraWide: false, items: [],
+      isRecording: false
+    };
+    const ratios = ['4:3', '16:9', 'XPAN'];
+    const videoEl = document.getElementById('camera-video');
+    const errorEl = document.getElementById('camera-error');
+    const errorMsgEl = document.getElementById('camera-error-msg');
+    const portraitVignette = document.getElementById('portrait-vignette');
+    const countdownOverlay = document.getElementById('countdown-overlay');
+    const countdownNum = document.getElementById('countdown-num');
+    const recTimerEl = document.getElementById('rec-timer');
+    const toastEl = document.getElementById('toast');
+    const modeTrack = document.getElementById('mode-track');
+    const liquidPill = document.getElementById('liquid-pill');
+    const addLutBtn = document.getElementById('btn-add-lut');
+    const lutFileInput = document.getElementById('lut-file-input');
+    let toastTimer = null, currentStream = null;
+    let mediaRecorder = null, recordedChunks = [], recInterval = null, recSeconds = 0;
+
+    function isVideoMode() {
+      return state.mode === 'video' || state.mode === 'sinematik';
+    }
+
+    function updateLiquidPill(activeBtn) {
+      if (!activeBtn || !liquidPill || !modeTrack) return;
+      const x = activeBtn.offsetLeft;
+      const w = activeBtn.offsetWidth;
+      liquidPill.style.width = `${w}px`;
+      liquidPill.style.transform = `translateX(${x}px) scaleX(1.06)`;
+      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      setTimeout(() => {
+        liquidPill.style.transform = `translateX(${x}px) scaleX(1)`;
+      }, 170);
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2200);
+    }
+
+    function getFilterString() {
+      const parts = [];
+      if (state.lut) {
+        parts.push(state.customLutName
+          ? 'contrast(1.12) saturate(1.24) brightness(1.02)'
+          : 'contrast(1.08) saturate(1.18)');
+      }
+      if (state.log) parts.push('contrast(0.86) saturate(0.75) brightness(1.05)');
+      if (state.hdr) parts.push('contrast(1.12) brightness(1.04)');
+      if (state.mode === 'potret') parts.push('contrast(1.04) saturate(1.08) sepia(0.06)');
+      if (state.mode === 'malam') parts.push('brightness(1.22) contrast(1.12) saturate(1.06)');
+      if (state.mode === 'sinematik') parts.push('contrast(1.14) saturate(0.88) sepia(0.12)');
+      return parts.length ? parts.join(' ') : 'none';
+    }
+
+    function applyTransformsAndFilters() {
+      const sx = (state.mirror ? -1 : 1) * state.zoom;
+      const sy = state.zoom;
+      videoEl.style.transform = `scale(${sx}, ${sy})`;
+      videoEl.style.filter = getFilterString();
+
+      if (state.mode === 'potret' || state.mode === 'malam') portraitVignette.classList.remove('hidden');
+      else portraitVignette.classList.add('hidden');
+
+      const modeNames = {
+        foto: 'FOTO', live: 'FOTO LIVE', potret: 'POTRET',
+        malam: 'POTRET MALAM', video: 'VIDEO', sinematik: 'VIDEO SINEMATIK'
+      };
+      document.getElementById('mode-badge-text').textContent = modeNames[state.mode];
+
+      const extras = [];
+      if (state.mode === 'sinematik') extras.push('2.39:1');
+      if (state.lut) extras.push(state.customLutName ? `LUT (${state.customLutName})` : 'LUT');
+      if (state.log) extras.push('LOG');
+      if (state.hdr) extras.push('HDR+');
+      if (state.mode === 'potret') extras.push('f/1.8');
+      if (state.mode === 'malam') extras.push('f/1.4');
+      document.getElementById('status-pill').textContent = [modeNames[state.mode], ...extras].join(' · ');
+
+      const shutter = document.getElementById('btn-shutter');
+      const inner = document.getElementById('shutter-inner');
+      const dot = document.getElementById('mode-dot');
+      shutter.classList.remove('live-pulse', 'rec-pulse');
+
+      if (state.isRecording) {
+        shutter.classList.add('rec-pulse');
+        inner.className = 'w-7 h-7 rounded-lg bg-red-500 block transition-all';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-red-500';
+      } else if (isVideoMode()) {
+        inner.className = 'w-full h-full rounded-full bg-red-500 block transition-all';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-red-500';
+      } else {
+        inner.className = 'w-full h-full rounded-full bg-white block transition-all';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#FFC928]';
+        if (state.mode === 'live') shutter.classList.add('live-pulse');
+      }
+      updateRatioMask();
+    }
+
+    function updateRatioMask() {
+      const top = document.getElementById('ratio-mask-top');
+      const bottom = document.getElementById('ratio-mask-bottom');
+      if (state.mode === 'sinematik') {
+        top.style.height = '21%';
+        bottom.style.height = '21%';
+        document.getElementById('btn-ratio').textContent = '2.39:1';
+        return;
+      }
+      if (state.ratio === '4:3') { top.style.height = '0px'; bottom.style.height = '0px'; }
+      else if (state.ratio === '16:9') { top.style.height = '6%'; bottom.style.height = '6%'; }
+      else { top.style.height = '24%'; bottom.style.height = '24%'; }
+      document.getElementById('btn-ratio').textContent = state.ratio === 'XPAN' ? 'XPAN 65:24' : state.ratio;
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        errorEl.classList.remove('hidden');
+        errorMsgEl.textContent = 'WebView/browser tidak mengekspos kamera. Cek izin WebChromeClient di APK atau buka via HTTPS/localhost.';
+        return;
+      }
+      if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
+
+      state.mirror = false;
+      updateMirrorBtn();
+
+      const wantAudio = isVideoMode();
+      const constraintList = [
+        { video: { facingMode: { ideal: state.facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: wantAudio },
+        { video: { facingMode: { ideal: state.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: wantAudio },
+        { video: { facingMode: { ideal: state.facingMode } }, audio: false },
+        { video: true, audio: false }
+      ];
+      let stream = null;
+      for (const c of constraintList) {
+        try { stream = await navigator.mediaDevices.getUserMedia(c); break; } catch (_) {}
+      }
+      if (!stream) {
+        errorEl.classList.remove('hidden');
+        errorMsgEl.textContent = 'Kamera belum bisa dibuka. Pastikan izin kamera APK aktif dan tidak sedang dipakai aplikasi lain.';
+        showToast('Akses kamera gagal');
+        return;
+      }
+      currentStream = stream;
+      videoEl.srcObject = stream;
+      await videoEl.play().catch(() => {});
+      errorEl.classList.add('hidden');
+      try {
+        const track = stream.getVideoTracks()[0];
+        if (track && typeof track.getCapabilities === 'function') {
+          const caps = track.getCapabilities();
+          state.supportsUltraWide = Boolean(caps.zoom && caps.zoom.min < 1);
+        } else state.supportsUltraWide = false;
+      } catch (_) { state.supportsUltraWide = false; }
+      applyTransformsAndFilters();
+      showToast(state.facingMode === 'user' ? 'Kamera depan aktif (tidak mirror)' : 'Kamera belakang aktif');
+    }
+
+    function updateMirrorBtn() {
+      const btn = document.getElementById('btn-mirror');
+      if (state.mirror) { btn.classList.add('bg-[#FFC928]', 'text-black'); btn.classList.remove('glass', 'text-white'); }
+      else { btn.classList.remove('bg-[#FFC928]', 'text-black'); btn.classList.add('glass', 'text-white'); }
+    }
+
+    addLutBtn.addEventListener('click', () => {
+      lutFileInput.value = '';
+      lutFileInput.click();
+    });
+
+    lutFileInput.addEventListener('change', () => {
+      const file = lutFileInput.files && lutFileInput.files[0];
+      if (!file) return;
+      state.customLutName = file.name.replace(/\.[^.]+$/, '');
+      state.lut = true;
+      const lutBtn = document.getElementById('btn-lut');
+      lutBtn.classList.add('bg-[#FFC928]', 'text-black', 'border-[#FFC928]');
+      lutBtn.classList.remove('glass', 'text-white');
+      applyTransformsAndFilters();
+      showToast(`File dipilih: ${file.name}`);
+    });
+
+    function togglePill(id, key) {
+      const btn = document.getElementById(id);
+      btn.addEventListener('click', () => {
+        state[key] = !state[key];
+        if (state[key]) { btn.classList.add('bg-[#FFC928]', 'text-black', 'border-[#FFC928]'); btn.classList.remove('glass', 'text-white'); }
+        else { btn.classList.remove('bg-[#FFC928]', 'text-black', 'border-[#FFC928]'); btn.classList.add('glass', 'text-white'); }
+        applyTransformsAndFilters();
+      });
+    }
+    togglePill('btn-lut', 'lut');
+    togglePill('btn-log', 'log');
+    togglePill('btn-hdr', 'hdr');
+
+    document.getElementById('btn-mirror').addEventListener('click', () => {
+      state.mirror = !state.mirror;
+      updateMirrorBtn();
+      applyTransformsAndFilters();
+      showToast(state.mirror ? 'Mirror aktif' : 'Mirror nonaktif');
+    });
+    document.getElementById('btn-ratio').addEventListener('click', () => {
+      if (state.mode === 'sinematik') { showToast('Sinematik pakai 2.39:1'); return; }
+      state.ratio = ratios[(ratios.indexOf(state.ratio) + 1) % ratios.length];
+      updateRatioMask();
+    });
+    document.querySelectorAll('.zoom-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const z = parseFloat(btn.dataset.zoom);
+        if (z === 0.6 && !state.supportsUltraWide) showToast('0.6x hanya untuk HP yang mendukung ultra-wide');
+        state.zoom = z;
+        document.querySelectorAll('.zoom-btn').forEach(b => { b.classList.remove('bg-[#FFC928]', 'text-black'); b.classList.add('text-white/80'); });
+        btn.classList.add('bg-[#FFC928]', 'text-black'); btn.classList.remove('text-white/80');
+        applyTransformsAndFilters();
+      });
+    });
+
+    const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.isRecording) { showToast('Stop rekaman dulu'); return; }
+        const prevVideo = isVideoMode();
+        state.mode = btn.dataset.mode;
+        modeBtns.forEach(b => { b.classList.remove('text-black'); b.classList.add('text-white/80'); });
+        btn.classList.remove('text-white/80');
+        btn.classList.add('text-black');
+        updateLiquidPill(btn);
+        applyTransformsAndFilters();
+        if (currentStream && prevVideo !== isVideoMode()) startCamera();
+      });
+    });
+
+    document.getElementById('btn-switch').addEventListener('click', () => {
+      if (state.isRecording) return;
+      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    });
+    document.getElementById('btn-retry-camera').addEventListener('click', () => startCamera());
+
+    function captureFrame() {
+      const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+      if (!vw || !vh) { showToast('Kamera belum siap'); return; }
+      const canvas = document.createElement('canvas');
+      canvas.width = vw; canvas.height = vh;
+      const ctx = canvas.getContext('2d');
+      ctx.filter = getFilterString();
+      ctx.save();
+      if (state.mirror) { ctx.translate(vw, 0); ctx.scale(-1, 1); }
+      if (state.zoom > 1) {
+        const sw = vw / state.zoom, sh = vh / state.zoom;
+        ctx.drawImage(videoEl, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, vw, vh);
+      } else {
+        ctx.drawImage(videoEl, 0, 0, vw, vh);
+      }
+      ctx.restore();
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+      const badgeMap = { foto: 'FOTO', live: 'LIVE', potret: 'POTRET', malam: 'POTRET MALAM' };
+      const badge = badgeMap[state.mode] || 'FOTO';
+      state.items.unshift({ id: Date.now(), type: 'image', url: dataUrl, badge });
+      updateGalleryUI();
+      showToast(`${badge} tersimpan`);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startRecording() {
+      if (!currentStream || typeof MediaRecorder === 'undefined') {
+        showToast('Perekaman video tidak didukung di WebView ini');
+        return;
+      }
+      recordedChunks = [];
+      const mimeTypes = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+      let options = {};
+      for (const t of mimeTypes) {
+        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) { options = { mimeType: t }; break; }
+      }
+      try { mediaRecorder = new MediaRecorder(currentStream, options); }
+      catch (_) { mediaRecorder = new MediaRecorder(currentStream); }
+
+      mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        const mime = mediaRecorder.mimeType || 'video/webm';
+        const blob = new Blob(recordedChunks, { type: mime });
+        const url = URL.createObjectURL(blob);
+        const badge = state.mode === 'sinematik' ? 'SINEMATIK' : 'VIDEO';
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        state.items.unshift({ id: Date.now(), type: 'video', url, badge, ext });
+        updateGalleryUI();
+        showToast(`${badge} tersimpan`);
+      };
+
+      mediaRecorder.start(250);
+      state.isRecording = true;
+      recSeconds = 0;
+      recTimerEl.textContent = '00:00';
+      recTimerEl.classList.remove('hidden');
+      applyTransformsAndFilters();
+      recInterval = setInterval(() => {
+        recSeconds++;
+        recTimerEl.textContent = formatTime(recSeconds);
+      }, 1000);
+      showToast(state.mode === 'sinematik' ? 'Merekam Video Sinematik' : 'Merekam Video');
+    }
+
+    function stopRecording() {
+      if (!mediaRecorder || !state.isRecording) return;
+      state.isRecording = false;
+      clearInterval(recInterval);
+      recTimerEl.classList.add('hidden');
+      mediaRecorder.stop();
+      applyTransformsAndFilters();
+    }
+
+    document.getElementById('btn-shutter').addEventListener('click', () => {
+      if (isVideoMode()) {
+        if (state.isRecording) stopRecording();
+        else startRecording();
+        return;
+      }
+      if (state.mode === 'malam') {
+        countdownOverlay.classList.remove('hidden');
+        let c = 2; countdownNum.textContent = c;
+        const iv = setInterval(() => {
+          c--;
+          if (c <= 0) { clearInterval(iv); countdownOverlay.classList.add('hidden'); captureFrame(); }
+          else countdownNum.textContent = c;
+        }, 1000);
+      } else {
+        captureFrame();
+      }
+    });
+
+    function updateGalleryUI() {
+      const thumb = document.getElementById('gallery-thumb');
+      const icon = document.getElementById('gallery-icon');
+      const count = document.getElementById('gallery-count');
+      const grid = document.getElementById('gallery-grid');
+      count.textContent = `${state.items.length} Item`;
+      if (state.items.length > 0 && state.items[0].type === 'image') {
+        thumb.src = state.items[0].url; thumb.classList.remove('hidden'); icon.classList.add('hidden');
+      }
+      grid.innerHTML = '';
+      if (state.items.length === 0) {
+        grid.innerHTML = '<p class="col-span-2 text-center text-sm text-neutral-400 mt-16">Belum ada hasil. Jepret atau rekam dulu!</p>';
+        return;
+      }
+      state.items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl overflow-hidden bg-white/5 border border-white/10 flex flex-col';
+        const ext = item.type === 'video' ? (item.ext || 'webm') : 'jpg';
+        const downloadId = `dl-${item.id}`;
+        const mediaHtml = item.type === 'video'
+          ? `<video src="${item.url}" controls playsinline class="w-full h-full object-cover"></video>`
+          : `<img src="${item.url}" alt="${item.badge}" class="w-full h-full object-cover" />`;
+        card.innerHTML = `
+          <div class="relative aspect-[3/4] bg-black">
+            ${mediaHtml}
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 border border-[#FFC928]/50 text-[#FFC928] text-[10px] font-bold">${item.badge}</span>
+          </div>
+          <a id="${downloadId}" href="${item.url}" download="ClariCam-${item.badge.replace(/\s+/g,'-')}-${item.id}.${ext}"
+            class="py-2 text-center text-xs font-bold text-[#FFC928] bg-white/5 hover:bg-white/10 transition">Download</a>`;
+        grid.appendChild(card);
+
+        const dlLink = document.getElementById(downloadId);
+        dlLink.addEventListener('click', (e) => {
+          const isAndroidWebView = /wv|WebView/i.test(navigator.userAgent);
+          if (isAndroidWebView || item.url.startsWith('data:')) {
+            e.preventDefault();
+            const win = window.open(item.url, '_blank');
+            if (!win) {
+              showToast('Tekan lama pada foto lalu pilih Simpan gambar');
+            } else {
+              showToast('Foto dibuka — simpan lewat menu browser');
+            }
+          }
+        });
+      });
+    }
+
+    document.getElementById('btn-gallery').addEventListener('click', () => document.getElementById('gallery-modal').classList.remove('hidden'));
+    document.getElementById('btn-close-gallery').addEventListener('click', () => document.getElementById('gallery-modal').classList.add('hidden'));
+    document.getElementById('btn-about').addEventListener('click', () => document.getElementById('about-modal').classList.remove('hidden'));
+    document.getElementById('btn-close-about').addEventListener('click', () => document.getElementById('about-modal').classList.add('hidden'));
+
+    const splashScreen = document.getElementById('splash-screen');
+    window.enterClariCam = function () {
+      if (splashScreen) {
+        splashScreen.style.opacity = '0';
+        splashScreen.style.pointerEvents = 'none';
+        setTimeout(() => { splashScreen.style.display = 'none'; }, 300);
+      }
+      updateLiquidPill(modeBtns.find(b => b.dataset.mode === state.mode) || modeBtns[0]);
+      startCamera().catch(() => {});
+    };
+    const btnStart = document.getElementById('btn-start-camera');
+    if (btnStart) btnStart.addEventListener('click', (e) => { e.preventDefault(); window.enterClariCam(); });
+
+    window.addEventListener('resize', () => {
+      updateLiquidPill(modeBtns.find(b => b.dataset.mode === state.mode) || modeBtns[0]);
+    });
+
+    applyTransformsAndFilters();
+    setTimeout(() => {
+      updateLiquidPill(modeBtns.find(b => b.dataset.mode === state.mode) || modeBtns[0]);
+    }, 50);
+  </script>
 </body>
 </html>
